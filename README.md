@@ -6,7 +6,8 @@ score, and play again.
 ## Play
 
 Open `index.html` in any modern browser. Press **Start game**, then use
-**Space**, **Arrow Up**, or tap the game field to jump. Your best score is
-saved in your browser.
+**Space**, **Arrow Up**, or tap the game area on mobile to jump. Choose from
+four free visual skins at any time. Your best score and selected skin are saved
+in your browser.
 
 No installation or build step is required.

@@ -31,7 +31,7 @@
     }
 
     .game-card {
-      width: min(900px, 100%);
+      width: min(1080px, 100%);
       padding: clamp(20px, 5vw, 42px);
       border: 2px solid #fff;
       border-radius: 30px;
@@ -79,7 +79,7 @@
     canvas {
       display: block;
       width: 100%;
-      height: clamp(220px, 36vw, 300px);
+      height: clamp(300px, 38vw, 390px);
       outline: none;
     }
 
@@ -138,7 +138,7 @@
       display: flex;
       justify-content: space-between;
       gap: 12px;
-      padding: 20px 4px 0;
+      padding: 24px 4px 0;
       color: #728092;
       font-size: .88rem;
       font-weight: 800;
@@ -146,8 +146,59 @@
       text-transform: uppercase;
     }
 
-    .score { color: #25364e; font-variant-numeric: tabular-nums; }
-    .hint { margin: 22px 0 0; color: #83909d; font-size: .84rem; }
+    .hud > span {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border: 1px solid #e8edf0;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .score { color: #25364e; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+    .hint { margin: 18px 0 0; color: #83909d; font-size: .84rem; }
+
+    .skin-picker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin: 22px 0 0;
+    }
+
+    .skin-label {
+      margin-right: 4px;
+      color: #728092;
+      font-size: .78rem;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .skin-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      padding: 8px 11px;
+      border: 2px solid #e5e9ec;
+      color: #526174;
+      background: #fff;
+      box-shadow: none;
+      font-size: .8rem;
+    }
+
+    .skin-option:hover { background: #fff; box-shadow: none; }
+    .skin-option[aria-pressed="true"] { border-color: #f27852; color: #25364e; }
+
+    .skin-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--swatch);
+    }
     kbd {
       padding: 3px 7px;
       border: 1px solid #d5dce1;
@@ -162,7 +213,11 @@
     @media (max-width: 520px) {
       body { padding: 14px 10px; }
       .game-card { border-radius: 22px; padding: 22px 16px; }
-      .hud { font-size: .75rem; }
+      canvas { height: 300px; }
+      .hud { font-size: .72rem; }
+      .hud > span { gap: 6px; padding: 8px 10px; }
+      .score { font-size: .95rem; }
+      .skin-label { flex-basis: 100%; margin: 0; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -185,11 +240,19 @@
       </div>
     </section>
 
+    <div class="skin-picker" role="group" aria-label="Free game skins">
+      <span class="skin-label">All skins are free</span>
+      <button class="skin-option" type="button" data-skin="sunny" aria-label="Sunny skin" aria-pressed="true"><span class="skin-dot" style="--swatch:#35b987"></span>Sunny</button>
+      <button class="skin-option" type="button" data-skin="berry" aria-label="Berry skin" aria-pressed="false"><span class="skin-dot" style="--swatch:#7757c7"></span>Berry</button>
+      <button class="skin-option" type="button" data-skin="ocean" aria-label="Ocean skin" aria-pressed="false"><span class="skin-dot" style="--swatch:#ee7b42"></span>Ocean</button>
+      <button class="skin-option" type="button" data-skin="midnight" aria-label="Midnight skin" aria-pressed="false"><span class="skin-dot" style="--swatch:#84dfad"></span>Midnight</button>
+    </div>
+
     <div class="hud" aria-live="polite">
       <span>Best <span class="score" id="best">00000</span></span>
       <span>Score <span class="score" id="score">00000</span></span>
     </div>
-    <p class="hint">Jump with <kbd>SPACE</kbd> or <kbd>↑</kbd> · tap the game on mobile</p>
+    <p class="hint">Jump with <kbd>SPACE</kbd> or <kbd>↑</kbd> · tap the game area on mobile to jump</p>
   </main>
 
   <script>
@@ -202,8 +265,16 @@
       const startButton = document.querySelector("#start-button");
       const scoreLabel = document.querySelector("#score");
       const bestLabel = document.querySelector("#best");
-      const groundY = 218;
-      const dino = { x: 82, y: groundY - 48, width: 48, height: 48, velocity: 0, duck: false };
+      const skinButtons = document.querySelectorAll(".skin-option");
+      const skins = {
+        sunny: { skyTop: "#a9e8f7", skyBottom: "#e5f8ee", sun: "#ffda79", hill: "#9cdec2", ground: "#f8c56d", groundLine: "#f3a965", groundDot: "#ffd98e", dino: "#35b987", cactus: "#f27852", cactusLight: "#ffb174" },
+        berry: { skyTop: "#f2c8e8", skyBottom: "#fff0e9", sun: "#ffb6d2", hill: "#c5a6e5", ground: "#f6a8b7", groundLine: "#e986ab", groundDot: "#ffd6e5", dino: "#7757c7", cactus: "#ef648c", cactusLight: "#ffc6d0" },
+        ocean: { skyTop: "#8fd9e8", skyBottom: "#d9f6ed", sun: "#fff07c", hill: "#5fcdb9", ground: "#54b7cf", groundLine: "#318ca9", groundDot: "#a8e8dc", dino: "#ee7b42", cactus: "#ffb84d", cactusLight: "#ffe19a" },
+        midnight: { skyTop: "#26365d", skyBottom: "#546e9a", sun: "#fff0aa", hill: "#485a78", ground: "#647d9a", groundLine: "#425670", groundDot: "#94a9c2", dino: "#84dfad", cactus: "#ff8e72", cactusLight: "#ffc2a3" }
+      };
+      let activeSkin = localStorage.getItem("dino-dash-skin") || "sunny";
+      let groundY = 228;
+      const dino = { x: 82, y: groundY - 48, width: 48, height: 48, velocity: 0 };
       const obstacles = [];
       const clouds = [
         { x: 100, y: 58, scale: 1 },
@@ -211,12 +282,12 @@
         { x: 660, y: 48, scale: .9 }
       ];
       let width = 800;
-      let height = 300;
+      let height = 390;
       let running = false;
       let score = 0;
       let best = Number(localStorage.getItem("dino-dash-best") || 0);
-      let speed = 5;
-      let spawnIn = 85;
+      let speed = 4.2;
+      let distanceToNextObstacle = 500;
       let lastTime = 0;
       let animationFrame = 0;
       let frame = 0;
@@ -225,13 +296,25 @@
       bestLabel.textContent = String(best).padStart(5, "0");
 
       function resize() {
+        const wasOnGround = dino.y >= groundY - dino.height - 1;
         const rect = canvas.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         width = rect.width;
         height = rect.height;
+        groundY = height * .76;
+        if (wasOnGround) dino.y = groundY - dino.height;
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function selectSkin(skinName) {
+        activeSkin = skinName;
+        localStorage.setItem("dino-dash-skin", skinName);
+        skinButtons.forEach(button => {
+          button.setAttribute("aria-pressed", String(button.dataset.skin === skinName));
+        });
         draw();
       }
 
@@ -259,7 +342,7 @@
       function drawDino() {
         const bob = running && dino.y >= groundY - dino.height ? Math.sin(frame * .25) * 2 : 0;
         const y = dino.y + bob;
-        const green = "#35b987";
+        const green = skins[activeSkin].dino;
         roundedRect(dino.x + 7, y + 15, 32, 29, 8, green);
         roundedRect(dino.x + 24, y + 3, 25, 24, 8, green);
         roundedRect(dino.x + 37, y + 16, 16, 9, 4, green);
@@ -283,31 +366,32 @@
       function drawCactus(obstacle) {
         const x = obstacle.x;
         const y = groundY - obstacle.height;
-        const green = "#f27852";
+        const green = skins[activeSkin].cactus;
         roundedRect(x + 8, y, 17, obstacle.height, 7, green);
         roundedRect(x, y + obstacle.height * .4, 11, 7, 4, green);
         roundedRect(x, y + obstacle.height * .23, 7, obstacle.height * .2, 4, green);
         roundedRect(x + 22, y + obstacle.height * .58, 12, 7, 4, green);
         roundedRect(x + 27, y + obstacle.height * .39, 7, obstacle.height * .22, 4, green);
-        ctx.fillStyle = "#ffb174";
+        ctx.fillStyle = skins[activeSkin].cactusLight;
         ctx.fillRect(x + 15, y + 8, 3, 10);
       }
 
       function draw() {
         ctx.clearRect(0, 0, width, height);
+        const skin = skins[activeSkin];
         const sky = ctx.createLinearGradient(0, 0, 0, height);
-        sky.addColorStop(0, "#a9e8f7");
-        sky.addColorStop(1, "#e5f8ee");
+        sky.addColorStop(0, skin.skyTop);
+        sky.addColorStop(1, skin.skyBottom);
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, width, height);
 
-        ctx.fillStyle = "#ffda79";
+        ctx.fillStyle = skin.sun;
         ctx.beginPath();
         ctx.arc(width - 76, 62, 27, 0, Math.PI * 2);
         ctx.fill();
         clouds.forEach(cloud => drawCloud(cloud.x, cloud.y, cloud.scale));
 
-        ctx.fillStyle = "#9cdec2";
+        ctx.fillStyle = skin.hill;
         ctx.beginPath();
         ctx.moveTo(0, groundY);
         ctx.quadraticCurveTo(width * .25, groundY - 62, width * .5, groundY);
@@ -316,11 +400,11 @@
         ctx.lineTo(0, height);
         ctx.fill();
 
-        ctx.fillStyle = "#f8c56d";
+        ctx.fillStyle = skin.ground;
         ctx.fillRect(0, groundY, width, height - groundY);
-        ctx.fillStyle = "#f3a965";
+        ctx.fillStyle = skin.groundLine;
         ctx.fillRect(0, groundY, width, 6);
-        ctx.fillStyle = "#ffd98e";
+        ctx.fillStyle = skin.groundDot;
         for (let x = -20 - (frame * speed * .7) % 46; x < width; x += 46) {
           ctx.beginPath();
           ctx.ellipse(x, groundY + 22, 5, 2, 0, 0, Math.PI * 2);
@@ -358,11 +442,12 @@
       function startGame() {
         cancelAnimationFrame(animationFrame);
         score = 0;
-        speed = 5;
-        spawnIn = 70;
+        speed = 4.2;
+        distanceToNextObstacle = 420 + Math.random() * 260;
         obstacles.length = 0;
         dino.y = groundY - dino.height;
         dino.velocity = 0;
+        scoreLabel.textContent = "00000";
         running = true;
         lastTime = 0;
         overlay.classList.add("hidden");
@@ -390,7 +475,7 @@
         lastTime = time;
         frame += delta;
         score += Math.max(1, Math.floor(delta));
-        speed = Math.min(5 + score / 240, 11);
+        speed = Math.min(4.2 + score / 1800, 7.5);
         scoreLabel.textContent = String(score).padStart(5, "0");
 
         clouds.forEach(cloud => {
@@ -402,11 +487,11 @@
         dino.y = Math.min(groundY - dino.height, dino.y + dino.velocity * delta);
         if (dino.y >= groundY - dino.height) dino.velocity = 0;
 
-        spawnIn -= delta;
-        if (spawnIn <= 0) {
+        distanceToNextObstacle -= speed * delta;
+        if (distanceToNextObstacle <= 0) {
           const obstacleHeight = 28 + Math.random() * 22;
           obstacles.push({ x: width + 15, height: obstacleHeight, width: 34 });
-          spawnIn = 65 + Math.random() * 62 - Math.min(score / 50, 20);
+          distanceToNextObstacle = 270 + Math.random() * 430;
         }
         obstacles.forEach(obstacle => { obstacle.x -= speed * delta; });
         while (obstacles.length && obstacles[0].x + obstacles[0].width < 0) obstacles.shift();
@@ -428,6 +513,9 @@
       }
 
       startButton.addEventListener("click", startGame);
+      skinButtons.forEach(button => {
+        button.addEventListener("click", () => selectSkin(button.dataset.skin));
+      });
       canvas.addEventListener("pointerdown", () => {
         if (running) jump();
       });
@@ -439,6 +527,8 @@
         }
       });
       window.addEventListener("resize", resize);
+      if (skins[activeSkin]) selectSkin(activeSkin);
+      else selectSkin("sunny");
       resize();
     })();
   </script>
