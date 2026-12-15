@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff4d8">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <title>Dino Dash — A Colorful Runner</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      color: #26334a;
+      background: #fff4d8;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 12% 18%, #ffe1aa 0, transparent 26%),
+        radial-gradient(ellipse at 88% 78%, #c9f1e4 0, transparent 28%),
+        #fff4d8;
+    }
+
+    .game-card {
+      width: min(1200px, 100%);
+      padding: clamp(20px, 5vw, 42px);
+      border: 2px solid #fff;
+      border-radius: 30px;
+      background: rgba(255, 255, 255, .76);
+      box-shadow: 0 24px 70px #6649181c, 0 4px 0 #f3d9a8;
+      text-align: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: #e27d52;
+      font-size: .75rem;
+      font-weight: 900;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      color: #25364e;
+      font-size: clamp(2.4rem, 8vw, 4.5rem);
+      font-weight: 1000;
+      letter-spacing: -.07em;
+      line-height: .98;
+    }
+
+    h1 span { color: #f27b55; }
+
+    .subtitle {
+      margin: 14px 0 24px;
+      color: #6f7b8b;
+      font-size: clamp(.95rem, 2.5vw, 1.1rem);
+    }
+
+    .game-wrap {
+      position: relative;
+      overflow: hidden;
+      border: 3px solid #fff;
+      border-radius: 22px;
+      background: #bdeefa;
+      box-shadow: 0 8px 0 #dce8e7, 0 14px 28px #38566818;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: clamp(360px, 42vw, 460px);
+      outline: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: 12px;
+      padding: 20px;
+      background: linear-gradient(90deg, #fff8e4d9, #fff8e4bd);
+      transition: opacity .2s ease, visibility .2s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .overlay h2 {
+      margin: 0;
+      color: #27384e;
+      font-size: clamp(1.7rem, 6vw, 2.7rem);
+      letter-spacing: -.04em;
+    }
+
+    .overlay p {
+      max-width: 430px;
+      margin: 0 0 6px;
+      color: #647183;
+      line-height: 1.5;
+    }
+
+    button {
+      min-width: 160px;
+      padding: 14px 28px;
+      border: 0;
+      border-radius: 999px;
+      color: white;
+      background: #f27852;
+      box-shadow: 0 5px 0 #d45838, 0 10px 18px #d4583833;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+    }
+
+    button:hover { background: #e96845; transform: translateY(-2px); }
+    button:active { transform: translateY(3px); box-shadow: 0 2px 0 #d45838; }
+    button:focus-visible { outline: 4px solid #31435b; outline-offset: 4px; }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 24px 4px 0;
+      color: #728092;
+      font-size: .88rem;
+      font-weight: 800;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .hud > span {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border: 1px solid #e8edf0;
+      border-radius: 12px;
+      background: #fff;
+    }
+
+    .score { color: #25364e; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+    .level-value { color: #f27852; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+
+    .level-toast {
+      position: absolute;
+      z-index: 2;
+      top: 16px;
+      left: 50%;
+      width: max-content;
+      max-width: calc(100% - 24px);
+      padding: 12px 24px;
+      border: 2px solid #fff;
+      border-radius: 999px;
+      color: #fff;
+      background: linear-gradient(120deg, #ff704d, #ffb13b);
+      box-shadow: 0 0 24px #ff684dbb, 0 7px 0 #d85643;
+      font-size: clamp(1rem, 3vw, 1.4rem);
+      font-weight: 1000;
+      letter-spacing: .08em;
+      text-shadow: 0 2px 3px #8d392f66;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -22px) scale(.5) rotate(-8deg);
+    }
+
+    .level-toast.show { animation: level-up-pop 1.35s cubic-bezier(.2, .8, .25, 1) both; }
+
+    @keyframes level-up-pop {
+      0% { opacity: 0; transform: translate(-50%, -22px) scale(.5) rotate(-8deg); }
+      18% { opacity: 1; transform: translate(-50%, 0) scale(1.16) rotate(3deg); }
+      30%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(0); }
+      100% { opacity: 0; transform: translate(-50%, -14px) scale(.85); }
+    }
+
+    .guide {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+      padding: 18px;
+      border: 1px solid #e8edf0;
+      border-radius: 18px;
+      background: #fff;
+      text-align: left;
+    }
+
+    .guide h2 {
+      margin: 0 0 7px;
+      color: #31435b;
+      font-size: .9rem;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .guide p { margin: 0; color: #758294; font-size: .88rem; line-height: 1.55; }
+    .hazard-key { color: #e85353; font-weight: 900; }
+
+    .skin-picker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin: 22px 0 0;
+    }
+
+    .skin-label {
+      margin-right: 4px;
+      color: #728092;
+      font-size: .78rem;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .skin-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      padding: 8px 11px;
+      border: 2px solid #e5e9ec;
+      color: #526174;
+      background: #fff;
+      box-shadow: none;
+      font-size: .8rem;
+    }
+
+    .skin-option:hover { background: #fff; box-shadow: none; }
+    .skin-option[aria-pressed="true"] { border-color: #f27852; color: #25364e; }
+
+    .skin-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--swatch);
+    }
+    kbd {
+      padding: 3px 7px;
+      border: 1px solid #d5dce1;
+      border-radius: 6px;
+      background: white;
+      color: #536274;
+      font: inherit;
+      font-size: .78rem;
+      box-shadow: 0 2px 0 #d5dce1;
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 14px 10px; }
+      .game-card { border-radius: 22px; padding: 22px 16px; }
+      canvas { height: 360px; }
+      .hud { font-size: .72rem; }
+      .hud > span { gap: 6px; padding: 8px 10px; }
+      .score { font-size: .95rem; }
+      .skin-label { flex-basis: 100%; margin: 0; }
+      .guide { grid-template-columns: 1fr; gap: 12px; padding: 15px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      .level-toast.show { animation-duration: .01ms; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-card">
+    <p class="eyebrow">A tiny adventure</p>
+    <h1>Dino <span>Dash!</span></h1>
+    <p class="subtitle">Run, jump, and see how far your little dino can go.</p>
+
+    <section class="game-wrap" aria-label="Dino Dash game">
+      <canvas id="game" tabindex="0" aria-label="Game field. Jump over cacti and glowing red spikes with Space, Arrow Up, or a tap."></canvas>
+      <div class="level-toast" id="level-toast" role="status" aria-live="polite"></div>
+      <div class="overlay" id="overlay">
+        <h2 id="overlay-title">Ready, runner?</h2>
+        <p id="overlay-copy">Dodge the cacti and keep your dino dashing. How many can you pass?</p>
+        <button id="start-button" type="button">Start game</button>
+      </div>
+    </section>
+
+    <div class="skin-picker" role="group" aria-label="Free game skins">
+      <span class="skin-label">All skins are free</span>
+      <button class="skin-option" type="button" data-skin="sunny" aria-label="Sunny skin" aria-pressed="true"><span class="skin-dot" style="--swatch:#35b987"></span>Sunny</button>
+      <button class="skin-option" type="button" data-skin="berry" aria-label="Berry skin" aria-pressed="false"><span class="skin-dot" style="--swatch:#7757c7"></span>Berry</button>
+      <button class="skin-option" type="button" data-skin="ocean" aria-label="Ocean skin" aria-pressed="false"><span class="skin-dot" style="--swatch:#ee7b42"></span>Ocean</button>
+      <button class="skin-option" type="button" data-skin="midnight" aria-label="Midnight skin" aria-pressed="false"><span class="skin-dot" style="--swatch:#84dfad"></span>Midnight</button>
+      <button class="skin-option" type="button" data-skin="lava" aria-label="Lava skin" aria-pressed="false"><span class="skin-dot" style="--swatch:#ff633e"></span>Lava</button>
+      <button class="skin-option" type="button" data-skin="snow" aria-label="Snow skin" aria-pressed="false"><span class="skin-dot" style="--swatch:#69c9eb"></span>Snow</button>
+    </div>
+
+    <div class="hud" aria-live="polite">
+      <span>Best <span class="score" id="best">00000</span></span>
+      <span>Score <span class="score" id="score">00000</span></span>
+      <span>Level <span class="level-value" id="level">1</span></span>
+    </div>
+    <section class="guide" aria-label="Controls and game guide">
+      <div>
+        <h2>Controls</h2>
+        <p>Press <kbd>SPACE</kbd> or <kbd>↑</kbd> on a keyboard. On mobile, <strong>tap the game area to jump</strong>.</p>
+      </div>
+      <div>
+        <h2>Game guide</h2>
+        <p>Jump over cacti and <span class="hazard-key">glowing red spikes</span>. Clear five obstacles to level up, then keep running to beat your best.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.querySelector("#game");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.querySelector("#overlay");
+      const title = document.querySelector("#overlay-title");
+      const copy = document.querySelector("#overlay-copy");
+      const startButton = document.querySelector("#start-button");
+      const scoreLabel = document.querySelector("#score");
+      const bestLabel = document.querySelector("#best");
+      const levelLabel = document.querySelector("#level");
+      const levelToast = document.querySelector("#level-toast");
+      const skinButtons = document.querySelectorAll(".skin-option");
+      const skins = {
+        sunny: { skyTop: "#a9e8f7", skyBottom: "#e5f8ee", sun: "#ffda79", hill: "#9cdec2", ground: "#f8c56d", groundLine: "#f3a965", groundDot: "#ffd98e", dino: "#35b987", dinoShade: "#23996e", cactus: "#f27852", cactusLight: "#ffb174" },
+        berry: { skyTop: "#f2c8e8", skyBottom: "#fff0e9", sun: "#ffb6d2", hill: "#c5a6e5", ground: "#f6a8b7", groundLine: "#e986ab", groundDot: "#ffd6e5", dino: "#7757c7", dinoShade: "#59409e", cactus: "#ef648c", cactusLight: "#ffc6d0" },
+        ocean: { skyTop: "#8fd9e8", skyBottom: "#d9f6ed", sun: "#fff07c", hill: "#5fcdb9", ground: "#54b7cf", groundLine: "#318ca9", groundDot: "#a8e8dc", dino: "#ee7b42", dinoShade: "#c85a31", cactus: "#ffb84d", cactusLight: "#ffe19a" },
+        midnight: { skyTop: "#26365d", skyBottom: "#546e9a", sun: "#fff0aa", hill: "#485a78", ground: "#647d9a", groundLine: "#425670", groundDot: "#94a9c2", dino: "#84dfad", dinoShade: "#59ad83", cactus: "#ff8e72", cactusLight: "#ffc2a3" },
+        lava: { skyTop: "#431d3a", skyBottom: "#a43c36", sun: "#ffb53d", hill: "#512d38", ground: "#3d292f", groundLine: "#ff613f", groundDot: "#ffbd4a", dino: "#ff7047", dinoShade: "#d83e32", cactus: "#ffbd4a", cactusLight: "#fff18a" },
+        snow: { skyTop: "#a6dff5", skyBottom: "#f3fbff", sun: "#fff7c2", hill: "#c5e8f4", ground: "#e9f8ff", groundLine: "#9edbf2", groundDot: "#b9e8f8", dino: "#4b9fc5", dinoShade: "#33789b", cactus: "#7bbd9a", cactusLight: "#c9f2d9" }
+      };
+      let activeSkin = localStorage.getItem("dino-dash-skin") || "sunny";
+      let groundY = 228;
+      const dino = { x: 82, y: groundY - 48, width: 48, height: 48, velocity: 0 };
+      const obstacles = [];
+      const clouds = [
+        { x: 100, y: 58, scale: 1 },
+        { x: 370, y: 88, scale: .72 },
+        { x: 660, y: 48, scale: .9 }
+      ];
+      let width = 800;
+      let height = 390;
+      let running = false;
+      let score = 0;
+      let clearedObstacles = 0;
+      let level = 1;
+      let best = Number(localStorage.getItem("dino-dash-best") || 0);
+      let speed = 4.2;
+      let distanceToNextObstacle = 500;
+      let lastTime = 0;
+      let animationFrame = 0;
+      let frame = 0;
+      let levelToastTimer = 0;
+      let audioContext;
+
+      bestLabel.textContent = String(best).padStart(5, "0");
+
+      function resize() {
+        const wasOnGround = dino.y >= groundY - dino.height - 1;
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = rect.width;
+        height = rect.height;
+        groundY = height * .76;
+        if (wasOnGround) dino.y = groundY - dino.height;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function selectSkin(skinName) {
+        activeSkin = skinName;
+        localStorage.setItem("dino-dash-skin", skinName);
+        skinButtons.forEach(button => {
+          button.setAttribute("aria-pressed", String(button.dataset.skin === skinName));
+        });
+        draw();
+      }
+
+      function roundedRect(x, y, w, h, r, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+        ctx.fill();
+      }
+
+      function drawCloud(x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#ffffffbd";
+        ctx.beginPath();
+        ctx.arc(0, 9, 15, 0, Math.PI * 2);
+        ctx.arc(17, 0, 20, 0, Math.PI * 2);
+        ctx.arc(39, 10, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(0, 9, 39, 14);
+        ctx.restore();
+      }
+
+      function drawDino() {
+        const onGround = dino.y >= groundY - dino.height - 1;
+        const bob = running && onGround ? Math.sin(frame * .32) * 2 : 0;
+        const y = dino.y + bob;
+        const skin = skins[activeSkin];
+        const legSwing = running && onGround ? Math.sin(frame * .72) * .58 : 0;
+
+        function drawLeg(hipX, hipY, angle) {
+          ctx.save();
+          ctx.translate(hipX, hipY);
+          ctx.rotate(angle);
+          roundedRect(-4, 0, 8, 14, 3, skin.dino);
+          roundedRect(-6, 10, 12, 4, 2, skin.dinoShade);
+          ctx.restore();
+        }
+
+        drawLeg(dino.x + 16, y + 35, legSwing);
+        drawLeg(dino.x + 33, y + 35, -legSwing);
+        roundedRect(dino.x + 7, y + 15, 32, 29, 8, skin.dino);
+        roundedRect(dino.x + 24, y + 3, 25, 24, 8, skin.dino);
+        roundedRect(dino.x + 37, y + 16, 16, 9, 4, skin.dino);
+        roundedRect(dino.x, y + 22, 14, 8, 4, skin.dino);
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(dino.x + 40, y + 11, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#293d50";
+        ctx.beginPath();
+        ctx.arc(dino.x + 42, y + 11, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = skin.dinoShade;
+        ctx.beginPath();
+        ctx.arc(dino.x + 30, y + 4, 5, Math.PI, 0);
+        ctx.fill();
+      }
+
+      function drawCactus(obstacle) {
+        const x = obstacle.x;
+        const y = groundY - obstacle.height;
+        const green = skins[activeSkin].cactus;
+        roundedRect(x + 8, y, 17, obstacle.height, 7, green);
+        roundedRect(x, y + obstacle.height * .4, 11, 7, 4, green);
+        roundedRect(x, y + obstacle.height * .23, 7, obstacle.height * .2, 4, green);
+        roundedRect(x + 22, y + obstacle.height * .58, 12, 7, 4, green);
+        roundedRect(x + 27, y + obstacle.height * .39, 7, obstacle.height * .22, 4, green);
+        ctx.fillStyle = skins[activeSkin].cactusLight;
+        ctx.fillRect(x + 15, y + 8, 3, 10);
+      }
+
+      function drawSpikes(obstacle) {
+        const x = obstacle.x;
+        const y = groundY - obstacle.height;
+        const baseY = groundY;
+        const spikeCount = 4;
+        const spikeWidth = obstacle.width / spikeCount;
+
+        ctx.save();
+        ctx.shadowColor = "#ff303d";
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = "#f32643";
+        ctx.strokeStyle = "#ffb0a7";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < spikeCount; i++) {
+          const left = x + i * spikeWidth;
+          ctx.moveTo(left, baseY);
+          ctx.lineTo(left + spikeWidth * .5, y + (i % 2 ? 5 : 0));
+          ctx.lineTo(left + spikeWidth, baseY);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        const skin = skins[activeSkin];
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, skin.skyTop);
+        sky.addColorStop(1, skin.skyBottom);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = skin.sun;
+        ctx.beginPath();
+        ctx.arc(width - 76, 62, 27, 0, Math.PI * 2);
+        ctx.fill();
+        clouds.forEach(cloud => drawCloud(cloud.x, cloud.y, cloud.scale));
+
+        ctx.fillStyle = skin.hill;
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        ctx.quadraticCurveTo(width * .25, groundY - 62, width * .5, groundY);
+        ctx.quadraticCurveTo(width * .76, groundY - 47, width, groundY - 4);
+        ctx.lineTo(width, height);
+        ctx.lineTo(0, height);
+        ctx.fill();
+
+        ctx.fillStyle = skin.ground;
+        ctx.fillRect(0, groundY, width, height - groundY);
+        ctx.fillStyle = skin.groundLine;
+        ctx.fillRect(0, groundY, width, 6);
+        ctx.fillStyle = skin.groundDot;
+        for (let x = -20 - (frame * speed * .7) % 46; x < width; x += 46) {
+          ctx.beginPath();
+          ctx.ellipse(x, groundY + 22, 5, 2, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        obstacles.forEach(obstacle => {
+          if (obstacle.type === "spikes") drawSpikes(obstacle);
+          else drawCactus(obstacle);
+        });
+        drawDino();
+      }
+
+      function playTone(frequency, duration = .08) {
+        try {
+          audioContext ||= new AudioContext();
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(.08, audioContext.currentTime);
+          gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + duration);
+          oscillator.connect(gain);
+          gain.connect(audioContext.destination);
+          oscillator.start();
+          oscillator.stop(audioContext.currentTime + duration);
+        } catch {
+          // Audio is decorative; gameplay remains available when the browser blocks it.
+        }
+      }
+
+      function jump() {
+        if (!running || dino.y < groundY - dino.height - 1) return;
+        dino.velocity = -12.8;
+        playTone(480);
+      }
+
+      function startGame() {
+        cancelAnimationFrame(animationFrame);
+        score = 0;
+        clearedObstacles = 0;
+        level = 1;
+        levelLabel.textContent = String(level);
+        clearTimeout(levelToastTimer);
+        levelToast.classList.remove("show");
+        levelToast.textContent = "";
+        speed = 4.2;
+        distanceToNextObstacle = 420 + Math.random() * 260;
+        obstacles.length = 0;
+        dino.y = groundY - dino.height;
+        dino.velocity = 0;
+        scoreLabel.textContent = "00000";
+        running = true;
+        lastTime = 0;
+        overlay.classList.add("hidden");
+        canvas.focus({ preventScroll: true });
+        animationFrame = requestAnimationFrame(loop);
+      }
+
+      function endGame() {
+        running = false;
+        playTone(180, .2);
+        if (score > best) {
+          best = score;
+          localStorage.setItem("dino-dash-best", String(best));
+          bestLabel.textContent = String(best).padStart(5, "0");
+        }
+        title.textContent = "Nice run!";
+        copy.textContent = `You scored ${String(score).padStart(5, "0")} points. Ready for another go?`;
+        startButton.textContent = "Play again";
+        overlay.classList.remove("hidden");
+      }
+
+      function showLevelUp() {
+        levelToast.textContent = `LEVEL UP!  LEVEL ${level}`;
+        levelToast.classList.remove("show");
+        clearTimeout(levelToastTimer);
+        levelToastTimer = setTimeout(() => levelToast.classList.add("show"), 0);
+      }
+
+      function loop(time) {
+        if (!running) return;
+        animationFrame = requestAnimationFrame(loop);
+        const delta = Math.min((time - (lastTime || time)) / 16.67, 2.5);
+        lastTime = time;
+        frame += delta;
+        score += Math.max(1, Math.floor(delta));
+        speed = Math.min(4.2 + score / 1800, 7.5);
+        scoreLabel.textContent = String(score).padStart(5, "0");
+
+        clouds.forEach(cloud => {
+          cloud.x -= speed * .13 * delta;
+          if (cloud.x < -70) cloud.x = width + 60;
+        });
+
+        dino.velocity += .68 * delta;
+        dino.y = Math.min(groundY - dino.height, dino.y + dino.velocity * delta);
+        if (dino.y >= groundY - dino.height) dino.velocity = 0;
+
+        distanceToNextObstacle -= speed * delta;
+        if (distanceToNextObstacle <= 0) {
+          const type = Math.random() < .38 ? "spikes" : "cactus";
+          const obstacleHeight = type === "spikes" ? 30 + Math.random() * 9 : 28 + Math.random() * 22;
+          const obstacleWidth = type === "spikes" ? 58 : 34;
+          obstacles.push({ type, x: width + 15, height: obstacleHeight, width: obstacleWidth });
+          distanceToNextObstacle = 270 + Math.random() * 430;
+        }
+        obstacles.forEach(obstacle => {
+          obstacle.x -= speed * delta;
+          if (!obstacle.passed && obstacle.x + obstacle.width < dino.x + 9) {
+            obstacle.passed = true;
+            clearedObstacles++;
+            const nextLevel = 1 + Math.floor(clearedObstacles / 5);
+            if (nextLevel > level) {
+              level = nextLevel;
+              levelLabel.textContent = String(level);
+              showLevelUp();
+            }
+          }
+        });
+        while (obstacles.length && obstacles[0].x + obstacles[0].width < 0) obstacles.shift();
+
+        const hitbox = { x: dino.x + 9, y: dino.y + 7, width: 34, height: 39 };
+        if (obstacles.some(obstacle =>
+          hitbox.x < obstacle.x + obstacle.width - 4 &&
+          hitbox.x + hitbox.width > obstacle.x + 4 &&
+          hitbox.y < groundY &&
+          hitbox.y + hitbox.height > groundY - obstacle.height + 5
+        )) {
+          endGame();
+          cancelAnimationFrame(animationFrame);
+          draw();
+          return;
+        }
+
+        draw();
+      }
+
+      startButton.addEventListener("click", startGame);
+      skinButtons.forEach(button => {
+        button.addEventListener("click", () => selectSkin(button.dataset.skin));
+      });
+      canvas.addEventListener("pointerdown", () => {
+        if (running) jump();
+      });
+      window.addEventListener("keydown", event => {
+        if (event.code === "Space" || event.code === "ArrowUp") {
+          event.preventDefault();
+          if (!running) startGame();
+          else jump();
+        }
+      });
+      window.addEventListener("resize", resize);
+      if (skins[activeSkin]) selectSkin(activeSkin);
+      else selectSkin("sunny");
+      resize();
+    })();
+  </script>
+</body>
+</html>
