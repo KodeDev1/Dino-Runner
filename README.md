@@ -8,6 +8,6 @@ score, and play again.
 Open `index.html` in any modern browser. Press **Start game**, then use
 **Space**, **Arrow Up**, or tap the game area on mobile to jump. Choose from
 four free visual skins at any time. Your best score and selected skin are saved
-in your browser.
+in your browser. Jump over cacti and glowing red spikes to keep your run going.
 
 No installation or build step is required.

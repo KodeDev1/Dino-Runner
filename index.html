@@ -31,7 +31,7 @@
     }
 
     .game-card {
-      width: min(1080px, 100%);
+      width: min(1200px, 100%);
       padding: clamp(20px, 5vw, 42px);
       border: 2px solid #fff;
       border-radius: 30px;
@@ -79,7 +79,7 @@
     canvas {
       display: block;
       width: 100%;
-      height: clamp(300px, 38vw, 390px);
+      height: clamp(360px, 42vw, 460px);
       outline: none;
     }
 
@@ -157,7 +157,28 @@
     }
 
     .score { color: #25364e; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-    .hint { margin: 18px 0 0; color: #83909d; font-size: .84rem; }
+    .guide {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+      padding: 18px;
+      border: 1px solid #e8edf0;
+      border-radius: 18px;
+      background: #fff;
+      text-align: left;
+    }
+
+    .guide h2 {
+      margin: 0 0 7px;
+      color: #31435b;
+      font-size: .9rem;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .guide p { margin: 0; color: #758294; font-size: .88rem; line-height: 1.55; }
+    .hazard-key { color: #e85353; font-weight: 900; }
 
     .skin-picker {
       display: flex;
@@ -213,11 +234,12 @@
     @media (max-width: 520px) {
       body { padding: 14px 10px; }
       .game-card { border-radius: 22px; padding: 22px 16px; }
-      canvas { height: 300px; }
+      canvas { height: 360px; }
       .hud { font-size: .72rem; }
       .hud > span { gap: 6px; padding: 8px 10px; }
       .score { font-size: .95rem; }
       .skin-label { flex-basis: 100%; margin: 0; }
+      .guide { grid-template-columns: 1fr; gap: 12px; padding: 15px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -232,7 +254,7 @@
     <p class="subtitle">Run, jump, and see how far your little dino can go.</p>
 
     <section class="game-wrap" aria-label="Dino Dash game">
-      <canvas id="game" tabindex="0" aria-label="Game field. Press Space or Arrow Up to jump."></canvas>
+      <canvas id="game" tabindex="0" aria-label="Game field. Jump over cacti and glowing red spikes with Space, Arrow Up, or a tap."></canvas>
       <div class="overlay" id="overlay">
         <h2 id="overlay-title">Ready, runner?</h2>
         <p id="overlay-copy">Dodge the cacti and keep your dino dashing. How many can you pass?</p>
@@ -252,7 +274,16 @@
       <span>Best <span class="score" id="best">00000</span></span>
       <span>Score <span class="score" id="score">00000</span></span>
     </div>
-    <p class="hint">Jump with <kbd>SPACE</kbd> or <kbd>↑</kbd> · tap the game area on mobile to jump</p>
+    <section class="guide" aria-label="Controls and game guide">
+      <div>
+        <h2>Controls</h2>
+        <p>Press <kbd>SPACE</kbd> or <kbd>↑</kbd> on a keyboard. On mobile, <strong>tap the game area to jump</strong>.</p>
+      </div>
+      <div>
+        <h2>Game guide</h2>
+        <p>Jump over cacti and <span class="hazard-key">glowing red spikes</span>. Stay in the run as long as you can to build your score and beat your best.</p>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -376,6 +407,32 @@
         ctx.fillRect(x + 15, y + 8, 3, 10);
       }
 
+      function drawSpikes(obstacle) {
+        const x = obstacle.x;
+        const y = groundY - obstacle.height;
+        const baseY = groundY;
+        const spikeCount = 4;
+        const spikeWidth = obstacle.width / spikeCount;
+
+        ctx.save();
+        ctx.shadowColor = "#ff303d";
+        ctx.shadowBlur = 20;
+        ctx.fillStyle = "#f32643";
+        ctx.strokeStyle = "#ffb0a7";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < spikeCount; i++) {
+          const left = x + i * spikeWidth;
+          ctx.moveTo(left, baseY);
+          ctx.lineTo(left + spikeWidth * .5, y + (i % 2 ? 5 : 0));
+          ctx.lineTo(left + spikeWidth, baseY);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
       function draw() {
         ctx.clearRect(0, 0, width, height);
         const skin = skins[activeSkin];
@@ -411,7 +468,10 @@
           ctx.fill();
         }
 
-        obstacles.forEach(drawCactus);
+        obstacles.forEach(obstacle => {
+          if (obstacle.type === "spikes") drawSpikes(obstacle);
+          else drawCactus(obstacle);
+        });
         drawDino();
       }
 
@@ -489,8 +549,10 @@
 
         distanceToNextObstacle -= speed * delta;
         if (distanceToNextObstacle <= 0) {
-          const obstacleHeight = 28 + Math.random() * 22;
-          obstacles.push({ x: width + 15, height: obstacleHeight, width: 34 });
+          const type = Math.random() < .38 ? "spikes" : "cactus";
+          const obstacleHeight = type === "spikes" ? 30 + Math.random() * 9 : 28 + Math.random() * 22;
+          const obstacleWidth = type === "spikes" ? 58 : 34;
+          obstacles.push({ type, x: width + 15, height: obstacleHeight, width: obstacleWidth });
           distanceToNextObstacle = 270 + Math.random() * 430;
         }
         obstacles.forEach(obstacle => { obstacle.x -= speed * delta; });
