@@ -16,13 +16,14 @@
     }
 
     function showLevelUp() {
-      levelToast.textContent = `LEVEL ${level}!`;
-      levelToast.classList.remove("show");
-      void levelToast.offsetWidth;
-      levelToast.classList.add("show");
-      clearTimeout(levelToastTimer);
-      levelToastTimer = setTimeout(() => levelToast.classList.remove("show"), 1400);
-      playTone(760, .16);
+      levelToast.textContent = `LEVEL UP!  LEVEL ${level}`;
+      levelAnimation?.cancel();
+      levelAnimation = levelToast.animate([
+        { opacity: 0, transform: "translate(-50%, -22px) scale(.5) rotate(-8deg)" },
+        { opacity: 1, transform: "translate(-50%, 0) scale(1.16) rotate(3deg)", offset: .18 },
+        { opacity: 1, transform: "translate(-50%, 0) scale(1) rotate(0)", offset: .35 },
+        { opacity: 0, transform: "translate(-50%, -14px) scale(.85)" }
+      ], { duration: 1350, easing: "cubic-bezier(.2, .8, .25, 1)" });
     }
 
     * { box-sizing: border-box; }
@@ -189,15 +190,6 @@
       transform: translate(-50%, -22px) scale(.5) rotate(-8deg);
     }
 
-    .level-toast.show { animation: level-up-pop 1.35s cubic-bezier(.2, .8, .25, 1) both; }
-
-    @keyframes level-up-pop {
-      0% { opacity: 0; transform: translate(-50%, -22px) scale(.5) rotate(-8deg); }
-      18% { opacity: 1; transform: translate(-50%, 0) scale(1.16) rotate(3deg); }
-      30%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(0); }
-      100% { opacity: 0; transform: translate(-50%, -14px) scale(.85); }
-    }
-
     .guide {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -285,7 +277,6 @@
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
-      .level-toast.show { animation-duration: .01ms; }
     }
   </style>
 </head>
@@ -374,7 +365,7 @@
       let lastTime = 0;
       let animationFrame = 0;
       let frame = 0;
-      let levelToastTimer = 0;
+      let levelAnimation;
       let audioContext;
 
       bestLabel.textContent = String(best).padStart(5, "0");
@@ -570,8 +561,8 @@
         clearedObstacles = 0;
         level = 1;
         levelLabel.textContent = String(level);
-        levelToast.classList.remove("show");
-        clearTimeout(levelToastTimer);
+        levelAnimation?.cancel();
+        levelToast.textContent = "";
         speed = 4.2;
         distanceToNextObstacle = 420 + Math.random() * 260;
         obstacles.length = 0;
