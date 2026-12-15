@@ -161,9 +161,11 @@
 
     .level-toast {
       position: absolute;
-      z-index: 1;
-      top: 18px;
+      z-index: 2;
+      top: 16px;
       left: 50%;
+      width: max-content;
+      max-width: calc(100% - 24px);
       padding: 12px 24px;
       border: 2px solid #fff;
       border-radius: 999px;
@@ -174,6 +176,7 @@
       font-weight: 1000;
       letter-spacing: .08em;
       text-shadow: 0 2px 3px #8d392f66;
+      text-align: center;
       pointer-events: none;
       opacity: 0;
       transform: translate(-50%, -22px) scale(.5) rotate(-8deg);
