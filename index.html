@@ -15,17 +15,6 @@
       font-synthesis: none;
     }
 
-    function showLevelUp() {
-      levelToast.textContent = `LEVEL UP!  LEVEL ${level}`;
-      levelAnimation?.cancel();
-      levelAnimation = levelToast.animate([
-        { opacity: 0, transform: "translate(-50%, -22px) scale(.5) rotate(-8deg)" },
-        { opacity: 1, transform: "translate(-50%, 0) scale(1.16) rotate(3deg)", offset: .18 },
-        { opacity: 1, transform: "translate(-50%, 0) scale(1) rotate(0)", offset: .35 },
-        { opacity: 0, transform: "translate(-50%, -14px) scale(.85)" }
-      ], { duration: 1350, easing: "cubic-bezier(.2, .8, .25, 1)" });
-    }
-
     * { box-sizing: border-box; }
 
     body {
@@ -173,7 +162,7 @@
     .level-toast {
       position: absolute;
       z-index: 1;
-      top: 24px;
+      top: 18px;
       left: 50%;
       padding: 12px 24px;
       border: 2px solid #fff;
@@ -188,6 +177,15 @@
       pointer-events: none;
       opacity: 0;
       transform: translate(-50%, -22px) scale(.5) rotate(-8deg);
+    }
+
+    .level-toast.show { animation: level-up-pop 1.35s cubic-bezier(.2, .8, .25, 1) both; }
+
+    @keyframes level-up-pop {
+      0% { opacity: 0; transform: translate(-50%, -22px) scale(.5) rotate(-8deg); }
+      18% { opacity: 1; transform: translate(-50%, 0) scale(1.16) rotate(3deg); }
+      30%, 72% { opacity: 1; transform: translate(-50%, 0) scale(1) rotate(0); }
+      100% { opacity: 0; transform: translate(-50%, -14px) scale(.85); }
     }
 
     .guide {
@@ -277,6 +275,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      .level-toast.show { animation-duration: .01ms; }
     }
   </style>
 </head>
@@ -365,7 +364,7 @@
       let lastTime = 0;
       let animationFrame = 0;
       let frame = 0;
-      let levelAnimation;
+      let levelToastTimer = 0;
       let audioContext;
 
       bestLabel.textContent = String(best).padStart(5, "0");
@@ -561,7 +560,8 @@
         clearedObstacles = 0;
         level = 1;
         levelLabel.textContent = String(level);
-        levelAnimation?.cancel();
+        clearTimeout(levelToastTimer);
+        levelToast.classList.remove("show");
         levelToast.textContent = "";
         speed = 4.2;
         distanceToNextObstacle = 420 + Math.random() * 260;
@@ -590,8 +590,16 @@
         overlay.classList.remove("hidden");
       }
 
+      function showLevelUp() {
+        levelToast.textContent = `LEVEL UP!  LEVEL ${level}`;
+        levelToast.classList.remove("show");
+        clearTimeout(levelToastTimer);
+        levelToastTimer = setTimeout(() => levelToast.classList.add("show"), 0);
+      }
+
       function loop(time) {
         if (!running) return;
+        animationFrame = requestAnimationFrame(loop);
         const delta = Math.min((time - (lastTime || time)) / 16.67, 2.5);
         lastTime = time;
         frame += delta;
@@ -639,12 +647,12 @@
           hitbox.y + hitbox.height > groundY - obstacle.height + 5
         )) {
           endGame();
+          cancelAnimationFrame(animationFrame);
           draw();
           return;
         }
 
         draw();
-        animationFrame = requestAnimationFrame(loop);
       }
 
       startButton.addEventListener("click", startGame);
